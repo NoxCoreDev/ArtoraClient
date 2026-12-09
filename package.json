@@ -17,7 +17,8 @@
   },
   "scripts": {
     "test": "node --test test/bot.test.js",
-    "example:bot": "node examples/bot-echo.js"
+    "example:bot": "node examples/bot-echo.js",
+    "bot:complet": "node examples/bot-complet.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

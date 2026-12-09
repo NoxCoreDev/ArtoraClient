@@ -125,6 +125,16 @@ Le SDK retente automatiquement les 429 avec un backoff exponentiel (option `maxR
 
 Limites de l'API : 60 messages par minute (20 par discussion), 120 commentaires par heure, 30 publications par jour. Un bot utilisé pour du spam, du harcèlement ou des contenus interdits peut être supprimé, et son propriétaire suspendu.
 
+## Bot complet (exemple)
+
+`examples/bot-complet.js` regroupe commandes, sondages, bienvenue, modération et épinglage :
+
+```bash
+ARTORA_BOT_TOKEN=<jeton> ARTORA_ADMIN_IDS=<uuid1,uuid2> npm run bot:complet
+```
+
+`ARTORA_ADMIN_IDS` liste les identifiants des utilisateurs autorisés à utiliser `/epingler` et `/exclure`.
+
 ## Client compte personnel (`ArtoraClient`)
 
 ```js
