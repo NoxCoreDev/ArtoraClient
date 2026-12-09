@@ -1,5 +1,5 @@
 {
-  "name": "@artora/client",
+  "name": "@artoraa/client",
   "version": "0.2.0",
   "description": "SDK ARTORA : bots officiels (jeton) et client compte personnel (couplage QR)",
   "type": "module",

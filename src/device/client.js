@@ -17,7 +17,7 @@ export class ArtoraClient extends EventEmitter {
 
   constructor({
     anonKey = process.env.ARTORA_ANON_KEY,
-    deviceName = "@artora/client (Node.js)",
+    deviceName = "@artoraa/client (Node.js)",
     sessionFile = "./artora-session.json",
   } = {}) {
     super();

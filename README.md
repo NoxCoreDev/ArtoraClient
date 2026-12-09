@@ -1,4 +1,4 @@
-# @artora/client
+# @artoraa/client
 
 SDK Node.js pour la plateforme ARTORA. Deux modules :
 
@@ -12,7 +12,7 @@ Pour tout bot destiné à d'autres utilisateurs, utilisez `ArtoraBot`. Le client
 ## Installation
 
 ```bash
-npm install @artora/client
+npm install @artoraa/client
 # ou depuis le dépôt :
 git clone https://github.com/NoxCoreDev/ArtoraClient.git && cd ArtoraClient && npm install
 ```
@@ -34,7 +34,7 @@ En cas de fuite, régénérez le jeton depuis l'application : l'ancien cesse imm
 ## Démarrage rapide (interrogation longue)
 
 ```js
-import { ArtoraBot } from "@artora/client";
+import { ArtoraBot } from "@artoraa/client";
 
 const bot = new ArtoraBot({ token: process.env.ARTORA_BOT_TOKEN });
 
@@ -56,7 +56,7 @@ Un bot ne démarre jamais une conversation : ce sont les membres qui lui écrive
 
 ```js
 import express from "express";
-import { ArtoraBot } from "@artora/client";
+import { ArtoraBot } from "@artoraa/client";
 
 const bot = new ArtoraBot({ token: process.env.ARTORA_BOT_TOKEN });
 bot.command("ping", (u) => bot.reply(u, "pong"));
@@ -128,7 +128,7 @@ Limites de l'API : 60 messages par minute (20 par discussion), 120 commentaires 
 ## Client compte personnel (`ArtoraClient`)
 
 ```js
-import { ArtoraClient } from "@artora/client";
+import { ArtoraClient } from "@artoraa/client";
 
 const client = new ArtoraClient({ anonKey: process.env.ARTORA_ANON_KEY });
 client.on("pairing", ({ qr, code }) => console.log("Code :", code));
