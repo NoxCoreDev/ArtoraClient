@@ -33,6 +33,7 @@ bot.command("aide", (u) =>
     [
       "Commandes disponibles :",
       "/ping : tester le bot",
+      "/moi : afficher votre identifiant (pour ARTORA_ADMIN_IDS)",
       "/info : infos sur le bot",
       "/sondage Question | Option 1 | Option 2 : créer un sondage",
       "/epingler : épingler le message auquel vous répondez (admin)",
@@ -42,6 +43,9 @@ bot.command("aide", (u) =>
 );
 
 bot.command("ping", (u) => bot.reply(u, "pong 🏓"));
+
+// Affiche votre identifiant, à copier dans ARTORA_ADMIN_IDS
+bot.command("moi", (u) => bot.reply(u, `Votre identifiant : ${u.from?.id}`));
 
 bot.command("info", async (u) => {
   const me = await bot.getMe();
@@ -118,6 +122,7 @@ for (const sig of ["SIGINT", "SIGTERM"]) {
 await bot.setMyCommands([
   { command: "aide", description: "Afficher l'aide" },
   { command: "ping", description: "Tester le bot" },
+  { command: "moi", description: "Afficher mon identifiant" },
   { command: "info", description: "Infos sur le bot" },
   { command: "sondage", description: "Créer un sondage" },
   { command: "epingler", description: "Épingler un message (admin)" },
