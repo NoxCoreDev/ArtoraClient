@@ -1,0 +1,4 @@
+node_modules/
+.env
+artora-session.json
+*.log

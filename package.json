@@ -1,0 +1,16 @@
+{
+  "name": "@artora/client",
+  "version": "0.1.0",
+  "description": "Client ARTORA style Baileys : couplage par QR code et événements en temps réel",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": { ".": "./src/index.js" },
+  "files": ["src"],
+  "engines": { "node": ">=18" },
+  "scripts": { "start": "node examples/echo-bot.js" },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "qrcode-terminal": "^0.12.0"
+  },
+  "license": "MIT"
+}
