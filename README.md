@@ -125,42 +125,36 @@ Le SDK retente automatiquement les 429 avec un backoff exponentiel (option `maxR
 
 Limites de l'API : 60 messages par minute (20 par discussion), 120 commentaires par heure, 30 publications par jour. Un bot utilisé pour du spam, du harcèlement ou des contenus interdits peut être supprimé, et son propriétaire suspendu.
 
-## Bot complet (plugins)
+## ARTORA MD (bot complet)
 
-`installPlugins(bot, { adminIds })` branche les plugins livrés :
+Bot officiel avec préfixe `.` (modifiable par `ARTORA_PREFIX`), menu avec image, et plugins :
 
 | Catégorie | Commandes |
 |---|---|
-| Général | `/start`, `/menu` (alias `/aide`, `/help`), `/ping`, `/info`, `/moi`, `/sondage Question \| Option 1 \| Option 2` |
-| Groupe | `/ginfo`, `/kick` (alias `/exclure`), `/promote`, `/demote`, `/lock`, `/unlock`, `/left` (admins pour les actions) |
-| Modération | `/antilink on \| off` : 1re infraction = suppression + avertissement, 2e = exclusion. Les admins sont ignorés. |
+| Général | `.menu` (alias `.help`, `.allmenu`), `.ping`, `.info`, `.moi`, `.owner` |
+| Outils | `.start`, `.id`, `.calc 2*(3+4)`, `.echo`, `.time`, `.sondage Question | Option 1 | Option 2` |
+| Jeux | `.flip`, `.dice`, `.8ball question` |
+| Groupe | `.ginfo`, `.tagall [message]`, `.kick` (alias `.exclure`), `.promote`, `.demote`, `.lock`, `.unlock`, `.del` (en réponse), `.pin` (en réponse), `.left` |
+| Modération | `.antilink on | off` : 1re infraction = suppression + avertissement, 2e = exclusion |
 
-Les admins sont les identifiants de `ARTORA_ADMIN_IDS`, plus les membres que l'API signale comme admin du groupe (cache de 60 s).
+Les commandes de groupe sont réservées aux groupes, et les commandes d'admin à `ARTORA_ADMIN_IDS` ou aux admins du groupe (cache de 60 s).
+
+Le menu `.menu` affiche l'image du bot. Elle est téléchargée depuis `ARTORA_MENU_IMAGE_URL` (par défaut `https://files.catbox.moe/pcl6bp.jpg`), avec repli sur `assets/artora-md.jpg`, puis sur un menu texte.
+
+```bash
+ARTORA_BOT_TOKEN=<jeton> ARTORA_ADMIN_IDS=<id1,id2> npm run bot:complet
+```
 
 Pour ajouter une commande :
 
 ```js
-host.command({ name: "hello", category: "Général", desc: "Dire bonjour" }, (ctx) =>
+host.command({ name: "hello", category: "Outils", desc: "Dire bonjour" }, (ctx) =>
   ctx.reply(`Bonjour ${ctx.sender.display_name} !`));
 ```
 
 Options : `group: true` (groupes seulement), `admin: true` (admins seulement), `aliases: [...]`.
 
-`bot.reply`, `ctx.say` et `ctx.reply` sont des raccourcis vers `sendMessage` avec citation ou non.
-
-> Ce SDK ne contient pas de système de liaison de compte par code : un bot officiel fonctionne uniquement avec son jeton.
-
-## Bot complet (exemple)
-
-`examples/bot-complet.js` regroupe commandes, sondages, bienvenue, modération et épinglage :
-
-```bash
-ARTORA_BOT_TOKEN=<jeton> ARTORA_ADMIN_IDS=<uuid1,uuid2> npm run bot:complet
-```
-
-Le menu (`/menu`) est généré automatiquement à partir des commandes enregistrées.
-
-`ARTORA_ADMIN_IDS` liste les identifiants des utilisateurs autorisés à utiliser `/epingler` et `/exclure`.
+> Ce SDK ne contient aucune liaison de compte par code : un bot officiel fonctionne uniquement avec son jeton.
 
 ## Client compte personnel (`ArtoraClient`)
 

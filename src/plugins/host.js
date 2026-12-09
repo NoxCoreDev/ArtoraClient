@@ -1,12 +1,12 @@
-// Hôte de plugins : enregistre les commandes et les écouteurs de messages,
-// applique les vérifications communes (groupe, admin) et génère le menu.
+// Hôte de plugins : commandes préfixées, écouteurs de messages, admins, catégories.
 const ADMIN_CACHE_MS = 60_000;
 
-export function createPluginHost(bot, { adminIds = [] } = {}) {
+export function createPluginHost(bot, { adminIds = [], prefix = "." } = {}) {
   const admins = new Set(adminIds);
   const commands = new Map();   // nom ou alias -> entrée
-  const listeners = [];         // fonctions appelées à chaque message
-  const roleCache = new Map();  // `${chatId}:${userId}` -> { isAdmin, at }
+  const listeners = [];
+  const roleCache = new Map();
+  const cfg = { prefix };
 
   async function isGroupAdmin(chatId, userId) {
     const key = `${chatId}:${userId}`;
@@ -28,18 +28,22 @@ export function createPluginHost(bot, { adminIds = [] } = {}) {
     const chatId = update.chat?.id;
     const sender = update.from ?? {};
     const isGroup = update.chat?.type === "group";
-    const reply = (text, extra = {}) => bot.reply(update, text, extra);
+    const messageId = update.message?.id;
     return {
       bot,
       update,
       args,
+      q: args.join(" "),
       text: update.message?.text ?? "",
       chatId,
       sender,
       isGroup,
+      messageId,
+      replyTo: update.message?.reply_to ?? null,
+      prefix: cfg.prefix,
       isOwner: admins.has(sender.id),
       mentioned: update.message?.mentions?.[0] ?? null,
-      reply,
+      reply: (text, extra = {}) => bot.reply(update, text, extra),
       say: (text, extra = {}) => bot.sendMessage(chatId, text, extra),
       async isAdmin() {
         if (admins.has(sender.id)) return true;
@@ -48,10 +52,7 @@ export function createPluginHost(bot, { adminIds = [] } = {}) {
     };
   }
 
-  /**
-   * host.command({ name, aliases, desc, category, group, admin }, handler)
-   * group: commande réservée aux groupes ; admin: réservée aux admins du bot ou du groupe.
-   */
+  /** host.command({ name, aliases, desc, category, group, admin }, handler) */
   function command(opts, handler) {
     const names = [opts.name, ...(opts.aliases ?? [])].map((n) => n.toLowerCase());
     const entry = { ...opts, name: names[0], names, handler };
@@ -68,38 +69,32 @@ export function createPluginHost(bot, { adminIds = [] } = {}) {
   async function run(update) {
     if (update.type !== "message") return;
     const text = update.message?.text ?? "";
+    const p = cfg.prefix;
 
-    if (text.startsWith("/")) {
-      const [head, ...args] = text.slice(1).trim().split(/\s+/);
-      const entry = commands.get(head.split("@")[0].toLowerCase());
+    if (p && text.startsWith(p)) {
+      const [head, ...args] = text.slice(p.length).trim().split(/\s+/);
+      const entry = commands.get((head ?? "").split("@")[0].toLowerCase());
       if (entry) {
-        const ctx = buildContext(update, args);
+        const ctx = buildContext(update, args.filter(Boolean));
         if (entry.group && !ctx.isGroup) return ctx.reply("Cette commande fonctionne uniquement dans un groupe.");
         if (entry.admin && !(await ctx.isAdmin())) return ctx.reply("Commande réservée aux admins.");
         return entry.handler(ctx);
       }
     }
 
-    for (const fn of listeners) {
-      const ctx = buildContext(update, []);
-      await fn(ctx);
-    }
+    for (const fn of listeners) await fn(buildContext(update, []));
   }
 
-  function menu() {
+  /** Entrées uniques, groupées par catégorie (ordre d'enregistrement). */
+  function categories() {
     const byCat = new Map();
     for (const e of new Set(commands.values())) {
       const cat = e.category ?? "Autres";
       if (!byCat.has(cat)) byCat.set(cat, []);
       byCat.get(cat).push(e);
     }
-    const lines = ["📜 *Menu ARTORA Bot*"];
-    for (const [cat, list] of byCat) {
-      lines.push("", `*${cat}*`);
-      for (const e of list) lines.push(`/${e.name}${e.desc ? ` — ${e.desc}` : ""}`);
-    }
-    return lines.join("\n");
+    return byCat;
   }
 
-  return { command, onMessage, run, menu, isGroupAdmin, commands };
+  return { command, onMessage, run, isGroupAdmin, commands, categories, cfg };
 }
