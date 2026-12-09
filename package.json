@@ -7,8 +7,14 @@
   "exports": {
     ".": "./src/index.js"
   },
-  "files": ["src", "examples", "README.md"],
-  "engines": { "node": ">=18" },
+  "files": [
+    "src",
+    "examples",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "test": "node --test test/bot.test.js",
     "example:bot": "node examples/bot-echo.js"
@@ -21,7 +27,12 @@
     "express": ">=4"
   },
   "peerDependenciesMeta": {
-    "express": { "optional": true }
+    "express": {
+      "optional": true
+    }
   },
-  "license": "MIT"
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  }
 }
