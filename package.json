@@ -16,7 +16,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node --test test/bot.test.js",
+    "test": "node --test test/bot.test.js test/plugins.test.js",
     "example:bot": "node examples/bot-echo.js",
     "bot:complet": "node examples/bot-complet.js"
   },

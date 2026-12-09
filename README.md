@@ -125,6 +125,31 @@ Le SDK retente automatiquement les 429 avec un backoff exponentiel (option `maxR
 
 Limites de l'API : 60 messages par minute (20 par discussion), 120 commentaires par heure, 30 publications par jour. Un bot utilisé pour du spam, du harcèlement ou des contenus interdits peut être supprimé, et son propriétaire suspendu.
 
+## Bot complet (plugins)
+
+`installPlugins(bot, { adminIds })` branche les plugins livrés :
+
+| Catégorie | Commandes |
+|---|---|
+| Général | `/start`, `/menu` (alias `/aide`, `/help`), `/ping`, `/info`, `/moi`, `/sondage Question \| Option 1 \| Option 2` |
+| Groupe | `/ginfo`, `/kick` (alias `/exclure`), `/promote`, `/demote`, `/lock`, `/unlock`, `/left` (admins pour les actions) |
+| Modération | `/antilink on \| off` : 1re infraction = suppression + avertissement, 2e = exclusion. Les admins sont ignorés. |
+
+Les admins sont les identifiants de `ARTORA_ADMIN_IDS`, plus les membres que l'API signale comme admin du groupe (cache de 60 s).
+
+Pour ajouter une commande :
+
+```js
+host.command({ name: "hello", category: "Général", desc: "Dire bonjour" }, (ctx) =>
+  ctx.reply(`Bonjour ${ctx.sender.display_name} !`));
+```
+
+Options : `group: true` (groupes seulement), `admin: true` (admins seulement), `aliases: [...]`.
+
+`bot.reply`, `ctx.say` et `ctx.reply` sont des raccourcis vers `sendMessage` avec citation ou non.
+
+> Ce SDK ne contient pas de système de liaison de compte par code : un bot officiel fonctionne uniquement avec son jeton.
+
 ## Bot complet (exemple)
 
 `examples/bot-complet.js` regroupe commandes, sondages, bienvenue, modération et épinglage :
@@ -132,6 +157,8 @@ Limites de l'API : 60 messages par minute (20 par discussion), 120 commentaires 
 ```bash
 ARTORA_BOT_TOKEN=<jeton> ARTORA_ADMIN_IDS=<uuid1,uuid2> npm run bot:complet
 ```
+
+Le menu (`/menu`) est généré automatiquement à partir des commandes enregistrées.
 
 `ARTORA_ADMIN_IDS` liste les identifiants des utilisateurs autorisés à utiliser `/epingler` et `/exclure`.
 
