@@ -1,5 +1,7 @@
 # @artoraa/client
 
+Guide complet pour développeurs : [`docs/BOT-API.md`](docs/BOT-API.md).
+
 SDK Node.js pour la plateforme ARTORA. Deux modules :
 
 | Module | Pour qui | Accès |

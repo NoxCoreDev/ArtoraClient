@@ -1,6 +1,6 @@
 {
   "name": "@artoraa/client",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "description": "SDK ARTORA : bots officiels (jeton) et client compte personnel (couplage QR)",
   "type": "module",
   "main": "src/index.js",
@@ -10,6 +10,7 @@
   "files": [
     "src",
     "examples",
+    "docs",
     "README.md"
   ],
   "engines": {
