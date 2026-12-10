@@ -1,91 +1,83 @@
-import { loadMenuImage } from "./menu-image.js";
+import { CHANNEL_URL } from "./config.js";
 
 const START = Date.now();
-
 const uptime = (ms) => {
   const s = Math.floor(ms / 1000);
-  return `${Math.floor(s / 86400)} jours • ${Math.floor((s % 86400) / 3600)} h • ${Math.floor((s % 3600) / 60)} min • ${s % 60} s`;
+  return `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600)}h ${Math.floor((s % 3600) / 60)}m ${s % 60}s`;
 };
+const box = (title, lines) => [`╭─❏ ${title} ❏`, ...lines.map((l) => `│ ${l}`), "╰────────────────"].join("\n");
 
-const box = (title, lines) =>
-  [`╭─❏ ${title} ❏`, ...lines.map((l) => `│ ${l}`), "╰────────────────"].join("\n");
-
-export function installMenu(host, { botName, owner, menuImage } = {}) {
-  const name = botName ?? "ARTORA MD";
-
+export function installMenu(host, { botName = "ARTORA MD", owner = "ARTORA", menuImage = null } = {}) {
   function header(ctx) {
     const rss = Math.round(process.memoryUsage().rss / 1024 / 1024);
-    return box(name.toUpperCase(), [
-      `Utilisateur : ${ctx.sender.display_name ?? "inconnu"}`,
-      `Préfixe : 〔${ctx.prefix}〕`,
-      `Uptime : ${uptime(Date.now() - START)}`,
-      `RAM : ${rss} MB`,
-      `Date : ${new Date().toLocaleString("fr-FR", { timeZone: "UTC" })} UTC`,
-      `Propriétaire : ${owner ?? "ARTORA"}`,
+    const total = new Set(host.commands.values()).size;
+    return box(botName.toUpperCase(), [
+      `User: ${ctx.sender.display_name ?? "unknown"}`,
+      `Prefix: 〔${ctx.prefix}〕`,
+      `Uptime: ${uptime(Date.now() - START)}`,
+      `RAM: ${rss} MB`,
+      `Commands: ${total}`,
+      `Owner: ${owner}`,
     ]);
   }
 
   function categoryBlock(cat, entries, prefix) {
-    const names = entries.map((e) => `${prefix}${e.name}`).sort();
-    return box(cat.toUpperCase(), names.map((n) => n));
+    const lines = entries.map((e) => `${prefix}${e.name}${e.desc ? ` — ${e.desc}` : ""}`).sort();
+    return box(cat.toUpperCase(), lines);
   }
 
-  function mainText(ctx) {
-    const cats = [...host.categories().keys()].sort();
-    return [
-      header(ctx),
-      "",
-      box("MAIN MENU", [
-        `${ctx.prefix}menu <catégorie> : voir une catégorie`,
-        `${ctx.prefix}allmenu : toutes les commandes`,
-      ]),
-      "",
-      box("CATÉGORIES", cats.map((c) => `${ctx.prefix}menu ${c.toLowerCase()}`)),
-    ].join("\n");
-  }
-
-  async function sendMenu(ctx, text) {
-    if (menuImage) {
-      return ctx.bot.sendPhoto(ctx.chatId, menuImage, { caption: text, reply_to: ctx.messageId });
-    }
+  // Every menu goes through here, so the image shows on all of them.
+  async function send(ctx, text) {
+    if (menuImage) return ctx.photo(menuImage, text);
     return ctx.reply(text);
   }
 
-  host.command({ name: "menu", aliases: ["help", "aide", "allmenu", "list"], category: "Général", desc: "Affiche le menu" }, async (ctx) => {
-    const invoked = ctx.update.message.text.slice(ctx.prefix.length).split(/\s+/)[0].toLowerCase();
+  host.command({ name: "menu", aliases: ["help", "list", "allmenu"], category: "General", desc: "Show the menu" }, async (ctx) => {
+    const invoked = ctx.text.slice(ctx.prefix.length).split(/\s+/)[0].toLowerCase();
     const wanted = (ctx.args[0] ?? "").toLowerCase();
+    const cats = [...host.categories().entries()].sort(([a], [b]) => a.localeCompare(b));
 
     if (invoked === "allmenu" || wanted === "all") {
-      const parts = [...host.categories().entries()].sort(([a], [b]) => a.localeCompare(b))
-        .map(([cat, entries]) => categoryBlock(cat, entries, ctx.prefix));
-      return ctx.reply([header(ctx), "", ...parts].join("\n\n"));
+      return send(ctx, [header(ctx), ...cats.map(([c, e]) => categoryBlock(c, e, ctx.prefix))].join("\n\n"));
     }
     if (wanted) {
-      const match = [...host.categories().entries()].find(([cat]) => cat.toLowerCase() === wanted);
-      if (!match) return ctx.reply(`Catégorie inconnue. Tapez ${ctx.prefix}menu pour la liste.`);
-      return ctx.reply([header(ctx), "", categoryBlock(match[0], match[1], ctx.prefix)].join("\n"));
+      const match = cats.find(([c]) => c.toLowerCase() === wanted);
+      if (!match) return send(ctx, `Unknown category "${wanted}". Type ${ctx.prefix}menu to see the list.`);
+      return send(ctx, [header(ctx), categoryBlock(match[0], match[1], ctx.prefix)].join("\n"));
     }
-    return sendMenu(ctx, mainText(ctx));
+    return send(ctx, [
+      header(ctx),
+      "",
+      box("MAIN MENU", [
+        `${ctx.prefix}menu <category> — show one category`,
+        `${ctx.prefix}allmenu — show every command`,
+      ]),
+      "",
+      box("CATEGORIES", cats.map(([c]) => `${ctx.prefix}menu ${c.toLowerCase()}`)),
+    ].join("\n"));
   });
 
-  host.command({ name: "ping", category: "Général", desc: "Tester le bot" }, async (ctx) => {
+  host.command({ name: "ping", category: "General", desc: "Check bot speed" }, async (ctx) => {
     const t0 = Date.now();
-    await ctx.reply("🏓 pong");
-    return ctx.say(`Latence : ${Date.now() - t0} ms`);
+    await ctx.reply("🏓 Pong");
+    return ctx.say(`Latency: ${Date.now() - t0} ms`);
   });
 
-  host.command({ name: "info", aliases: ["alive"], category: "Général", desc: `Infos sur ${name}` }, async (ctx) => {
+  host.command({ name: "info", aliases: ["alive", "about"], category: "General", desc: "About this bot" }, async (ctx) => {
     const me = await ctx.bot.getMe();
-    return ctx.reply(box(name.toUpperCase(), [
-      `Compte : ${me.username ?? me.display_name ?? "inconnu"}`,
-      `Uptime : ${uptime(Date.now() - START)}`,
-      `Commandes : ${new Set(host.commands.values()).size}`,
+    return send(ctx, box(botName.toUpperCase(), [
+      `Account: ${me.username ?? me.display_name ?? "unknown"}`,
+      `Uptime: ${uptime(Date.now() - START)}`,
+      `Commands: ${new Set(host.commands.values()).size}`,
+      `Owner: ${owner}`,
     ]));
   });
 
-  host.command({ name: "moi", category: "Général", desc: "Votre identifiant (ARTORA_ADMIN_IDS)" }, (ctx) =>
-    ctx.reply(`Votre identifiant : ${ctx.sender.id}`));
+  host.command({ name: "myid", aliases: ["moi", "id"], category: "General", desc: "Your user ID and this chat ID" }, (ctx) =>
+    ctx.reply(`Your ID: ${ctx.sender.id}\nChat ID: ${ctx.chatId}`));
 
-  host.command({ name: "owner", category: "Général", desc: "Contact du propriétaire" }, (ctx) =>
-    ctx.reply(`Propriétaire : ${owner ?? "ARTORA"}`));
+  host.command({ name: "owner", category: "General", desc: "Owner info" }, (ctx) => ctx.reply(`Owner: ${owner}`));
+
+  host.command({ name: "channel", aliases: ["news"], category: "General", desc: "Open the ARTORA Bots channel" }, (ctx) =>
+    ctx.reply(`Join the ARTORA Bots channel: ${CHANNEL_URL}`));
 }

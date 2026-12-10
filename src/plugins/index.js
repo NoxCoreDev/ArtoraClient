@@ -4,14 +4,15 @@ import { installTools } from "./tools.js";
 import { installGroup } from "./group.js";
 import { installAntilink } from "./antilink.js";
 import { loadMenuImage } from "./menu-image.js";
+import { CHANNEL_URL, MENU_IMAGE_URL } from "./config.js";
 
 /**
- * Branche tous les plugins sur un ArtoraBot.
- * Options : adminIds, prefix ('.'), botName ('ARTORA MD'), owner,
- * menuImage (base64 déjà chargé) — utiliser loadMenuImage() pour l'obtenir.
+ * Installs every plugin on an ArtoraBot.
+ * Options: adminIds, prefix ("."), botName ("ARTORA MD"), owner, menuImage (base64),
+ * footer (true = add the channel link to every reply).
  */
-export function installPlugins(bot, { adminIds = [], prefix = ".", botName = "ARTORA MD", owner, menuImage = null } = {}) {
-  const host = createPluginHost(bot, { adminIds, prefix });
+export function installPlugins(bot, { adminIds = [], prefix = ".", botName = "ARTORA MD", owner = "ARTORA", menuImage = null, footer = true } = {}) {
+  const host = createPluginHost(bot, { adminIds, prefix, footer });
   host.bot = bot;
   installMenu(host, { botName, owner, menuImage });
   installTools(host, { botName });
@@ -21,4 +22,4 @@ export function installPlugins(bot, { adminIds = [], prefix = ".", botName = "AR
   return host;
 }
 
-export { loadMenuImage };
+export { loadMenuImage, CHANNEL_URL, MENU_IMAGE_URL };

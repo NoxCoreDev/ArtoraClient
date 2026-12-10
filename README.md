@@ -127,34 +127,36 @@ Limites de l'API : 60 messages par minute (20 par discussion), 120 commentaires 
 
 ## ARTORA MD (bot complet)
 
-Bot officiel avec préfixe `.` (modifiable par `ARTORA_PREFIX`), menu avec image, et plugins :
+Official bot with the `.` prefix (change with `ARTORA_PREFIX`), menus with the bot picture, and a channel link on every reply.
 
-| Catégorie | Commandes |
+| Category | Commands |
 |---|---|
-| Général | `.menu` (alias `.help`, `.allmenu`), `.ping`, `.info`, `.moi`, `.owner` |
-| Outils | `.start`, `.id`, `.calc 2*(3+4)`, `.echo`, `.time`, `.sondage Question | Option 1 | Option 2` |
-| Jeux | `.flip`, `.dice`, `.8ball question` |
-| Groupe | `.ginfo`, `.tagall [message]`, `.kick` (alias `.exclure`), `.promote`, `.demote`, `.lock`, `.unlock`, `.del` (en réponse), `.pin` (en réponse), `.left` |
-| Modération | `.antilink on | off` : 1re infraction = suppression + avertissement, 2e = exclusion |
+| General | `.menu` (`.help`, `.list`, `.allmenu`), `.ping`, `.info`, `.myid`, `.owner`, `.channel`, `.afk reason` |
+| Tools | `.start`, `.calc 2*(3+4)`, `.echo`, `.time`, `.upper`, `.lower`, `.reverse`, `.count`, `.poll Question \| A \| B` |
+| Fun | `.ask question`, `.flip`, `.dice`, `.rate thing`, `.choose a \| b \| c` |
+| Group | `.groupinfo`, `.tagall [message]` (group card + every member by @username), `.admins`, `.kick @user`, `.promote @user`, `.demote @user`, `.lock`, `.unlock`, `.del` (reply), `.pin` (reply), `.welcome on \| off`, `.warn @user`, `.resetwarn @user`, `.left` |
+| Moderation | `.antilink on \| off`: 1st link = deleted + warning, 2nd = removed |
 
-Les commandes de groupe sont réservées aux groupes, et les commandes d'admin à `ARTORA_ADMIN_IDS` ou aux admins du groupe (cache de 60 s).
+Group commands only work in groups. Admin commands need `ARTORA_ADMIN_IDS` or group admin status (cached for 60 s).
 
-Le menu `.menu` affiche l'image du bot. Elle est téléchargée depuis `ARTORA_MENU_IMAGE_URL` (par défaut `https://files.catbox.moe/pcl6bp.jpg`), avec repli sur `assets/artora-md.jpg`, puis sur un menu texte.
+The menu image is downloaded from `ARTORA_MENU_IMAGE_URL` (default `https://files.catbox.moe/pcl6bp.jpg`), then `assets/artora-md.jpg`, then text only. It appears on every menu.
+
+Every reply ends with the channel link `https://artora.xiven.online/c/artora_bots`. Inline buttons are not documented in the ARTORA bot API, so the link is text.
 
 ```bash
-ARTORA_BOT_TOKEN=<jeton> ARTORA_ADMIN_IDS=<id1,id2> npm run bot:complet
+ARTORA_BOT_TOKEN=<token> ARTORA_ADMIN_IDS=<id1,id2> npm run bot:complet
 ```
 
-Pour ajouter une commande :
+To add a command:
 
 ```js
-host.command({ name: "hello", category: "Outils", desc: "Dire bonjour" }, (ctx) =>
-  ctx.reply(`Bonjour ${ctx.sender.display_name} !`));
+host.command({ name: "hello", category: "Tools", desc: "Say hello" }, (ctx) =>
+  ctx.reply(`Hello ${ctx.sender.display_name}!`));
 ```
 
-Options : `group: true` (groupes seulement), `admin: true` (admins seulement), `aliases: [...]`.
+Options: `group: true` (groups only), `admin: true` (admins only), `owner: true` (owner only), `aliases: [...]`.
 
-> Ce SDK ne contient aucune liaison de compte par code : un bot officiel fonctionne uniquement avec son jeton.
+> This SDK has no account-linking by code: an official bot works only with its token.
 
 ## Client compte personnel (`ArtoraClient`)
 

@@ -1,12 +1,18 @@
-// Hôte de plugins : commandes préfixées, écouteurs de messages, admins, catégories.
-const ADMIN_CACHE_MS = 60_000;
+// Plugin host: prefixed commands, message listeners, admin checks, categories.
+// Every bot reply gets the channel footer (see config.js).
+import { CHANNEL_FOOTER } from "./config.js";
 
-export function createPluginHost(bot, { adminIds = [], prefix = "." } = {}) {
+const ADMIN_CACHE_MS = 60_000;
+const withFooter = (text) => `${text}${CHANNEL_FOOTER}`;
+
+export function createPluginHost(bot, { adminIds = [], prefix = ".", footer = true } = {}) {
   const admins = new Set(adminIds);
-  const commands = new Map();   // nom ou alias -> entrée
+  const banned = new Set();     // users blocked from bot commands (owner only)
+  const commands = new Map();   // name or alias -> entry
   const listeners = [];
   const roleCache = new Map();
-  const cfg = { prefix };
+  const cfg = { prefix, footer };
+  const decorate = (text) => (cfg.footer ? withFooter(text) : text);
 
   async function isGroupAdmin(chatId, userId) {
     const key = `${chatId}:${userId}`;
@@ -43,8 +49,10 @@ export function createPluginHost(bot, { adminIds = [], prefix = "." } = {}) {
       prefix: cfg.prefix,
       isOwner: admins.has(sender.id),
       mentioned: update.message?.mentions?.[0] ?? null,
-      reply: (text, extra = {}) => bot.reply(update, text, extra),
-      say: (text, extra = {}) => bot.sendMessage(chatId, text, extra),
+      reply: (text, extra = {}) => bot.reply(update, decorate(text), extra),
+      say: (text, extra = {}) => bot.sendMessage(chatId, decorate(text), extra),
+      photo: (base64, caption, extra = {}) => bot.sendPhoto(chatId, base64, { caption: decorate(caption), reply_to: messageId, ...extra }),
+      decorate,
       async isAdmin() {
         if (admins.has(sender.id)) return true;
         return isGroup ? isGroupAdmin(chatId, sender.id) : false;
@@ -52,12 +60,12 @@ export function createPluginHost(bot, { adminIds = [], prefix = "." } = {}) {
     };
   }
 
-  /** host.command({ name, aliases, desc, category, group, admin }, handler) */
+  /** host.command({ name, aliases, desc, category, group, admin, owner }, handler) */
   function command(opts, handler) {
     const names = [opts.name, ...(opts.aliases ?? [])].map((n) => n.toLowerCase());
     const entry = { ...opts, name: names[0], names, handler };
     for (const n of names) {
-      if (commands.has(n)) throw new Error(`Commande en double : ${n}`);
+      if (commands.has(n)) throw new Error(`Duplicate command: ${n}`);
       commands.set(n, entry);
     }
   }
@@ -68,6 +76,8 @@ export function createPluginHost(bot, { adminIds = [], prefix = "." } = {}) {
 
   async function run(update) {
     if (update.type !== "message") return;
+    const sender = update.from?.id;
+    if (sender && banned.has(sender) && !admins.has(sender)) return;
     const text = update.message?.text ?? "";
     const p = cfg.prefix;
 
@@ -76,8 +86,9 @@ export function createPluginHost(bot, { adminIds = [], prefix = "." } = {}) {
       const entry = commands.get((head ?? "").split("@")[0].toLowerCase());
       if (entry) {
         const ctx = buildContext(update, args.filter(Boolean));
-        if (entry.group && !ctx.isGroup) return ctx.reply("Cette commande fonctionne uniquement dans un groupe.");
-        if (entry.admin && !(await ctx.isAdmin())) return ctx.reply("Commande réservée aux admins.");
+        if (entry.owner && !ctx.isOwner) return ctx.reply("This command is for the bot owner only.");
+        if (entry.group && !ctx.isGroup) return ctx.reply("This command only works in a group.");
+        if (entry.admin && !(await ctx.isAdmin())) return ctx.reply("This command is for admins only.");
         return entry.handler(ctx);
       }
     }
@@ -85,16 +96,15 @@ export function createPluginHost(bot, { adminIds = [], prefix = "." } = {}) {
     for (const fn of listeners) await fn(buildContext(update, []));
   }
 
-  /** Entrées uniques, groupées par catégorie (ordre d'enregistrement). */
   function categories() {
     const byCat = new Map();
     for (const e of new Set(commands.values())) {
-      const cat = e.category ?? "Autres";
+      const cat = e.category ?? "Other";
       if (!byCat.has(cat)) byCat.set(cat, []);
       byCat.get(cat).push(e);
     }
     return byCat;
   }
 
-  return { command, onMessage, run, isGroupAdmin, commands, categories, cfg };
+  return { command, onMessage, run, isGroupAdmin, commands, categories, cfg, banned, admins };
 }

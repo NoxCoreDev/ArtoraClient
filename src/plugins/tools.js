@@ -1,46 +1,69 @@
-// Outils et amusements : pas d'accès réseau ni de stockage.
+// Utilities and everyday commands. No network or storage access.
 const SAFE_EXPR = /^[\d\s+\-*/().%]+$/;
 
 export function installTools(host, { botName = "ARTORA MD" } = {}) {
-  host.command({ name: "start", category: "Général", desc: "Accueil" }, (ctx) =>
-    ctx.reply(`Bonjour, je suis ${botName}. Tapez ${ctx.prefix}menu pour voir mes commandes.`));
+  host.command({ name: "start", category: "General", desc: "Welcome message" }, (ctx) =>
+    ctx.reply(`Hello, I am ${botName}. Type ${ctx.prefix}menu to see my commands.`));
 
-  host.command({ name: "id", category: "Outils", desc: "Identifiant de ce chat" }, (ctx) =>
-    ctx.reply(`Chat : ${ctx.chatId}\nVous : ${ctx.sender.id}`));
-
-  host.command({ name: "calc", category: "Outils", desc: "Calcul : .calc 2*(3+4)" }, (ctx) => {
+  host.command({ name: "calc", aliases: ["calculate"], category: "Tools", desc: "Calculate: .calc 2*(3+4)" }, (ctx) => {
     const expr = ctx.q.trim();
-    if (!expr || !SAFE_EXPR.test(expr)) return ctx.reply("Usage : .calc 2*(3+4) (chiffres et + - * / % ( ) seulement)");
+    if (!expr || !SAFE_EXPR.test(expr)) return ctx.reply(`Usage: ${ctx.prefix}calc 2*(3+4) (digits and + - * / % ( ) only)`);
     try {
       const result = Function(`"use strict"; return (${expr});`)();
-      if (!Number.isFinite(result)) throw new Error("résultat invalide");
+      if (!Number.isFinite(result)) throw new Error("invalid result");
       return ctx.reply(`${expr} = ${result}`);
     } catch {
-      return ctx.reply("Expression invalide.");
+      return ctx.reply("Invalid expression.");
     }
   });
 
-  host.command({ name: "echo", category: "Outils", desc: "Répète votre texte" }, (ctx) =>
-    ctx.q ? ctx.say(ctx.q) : ctx.reply("Usage : .echo votre texte"));
+  host.command({ name: "echo", aliases: ["say"], category: "Tools", desc: "Repeat your text" }, (ctx) =>
+    ctx.q ? ctx.say(ctx.q) : ctx.reply(`Usage: ${ctx.prefix}echo your text`));
 
-  host.command({ name: "time", aliases: ["heure"], category: "Outils", desc: "Date et heure (UTC)" }, (ctx) =>
-    ctx.reply(new Date().toISOString().replace("T", " ").slice(0, 19) + " UTC"));
+  host.command({ name: "time", aliases: ["date"], category: "Tools", desc: "Current date and time (UTC)" }, (ctx) =>
+    ctx.reply(`${new Date().toISOString().replace("T", " ").slice(0, 19)} UTC`));
 
-  host.command({ name: "sondage", aliases: ["poll"], category: "Outils", desc: "Question | Option 1 | Option 2" }, (ctx) => {
+  host.command({ name: "upper", category: "Tools", desc: "UPPERCASE text" }, (ctx) =>
+    ctx.q ? ctx.reply(ctx.q.toUpperCase()) : ctx.reply(`Usage: ${ctx.prefix}upper text`));
+
+  host.command({ name: "lower", category: "Tools", desc: "lowercase text" }, (ctx) =>
+    ctx.q ? ctx.reply(ctx.q.toLowerCase()) : ctx.reply(`Usage: ${ctx.prefix}lower text`));
+
+  host.command({ name: "reverse", category: "Tools", desc: "Reverse text" }, (ctx) =>
+    ctx.q ? ctx.reply([...ctx.q].reverse().join("")) : ctx.reply(`Usage: ${ctx.prefix}reverse text`));
+
+  host.command({ name: "count", aliases: ["wc"], category: "Tools", desc: "Count words and characters" }, (ctx) => {
+    if (!ctx.q) return ctx.reply(`Usage: ${ctx.prefix}count your text`);
+    const words = ctx.q.trim().split(/\s+/).length;
+    return ctx.reply(`Words: ${words}\nCharacters: ${[...ctx.q].length}`);
+  });
+
+  host.command({ name: "poll", aliases: ["sondage"], category: "Tools", desc: "Poll: .poll Question | A | B" }, (ctx) => {
     const [question, ...options] = ctx.q.split("|").map((s) => s.trim()).filter(Boolean);
-    if (!question || options.length < 2) return ctx.reply(`Usage : ${ctx.prefix}sondage Question | Option 1 | Option 2`);
+    if (!question || options.length < 2) return ctx.reply(`Usage: ${ctx.prefix}poll Question | Option 1 | Option 2`);
     return ctx.bot.sendPoll(ctx.chatId, question, options.slice(0, 12));
   });
 
-  host.command({ name: "flip", aliases: ["pile"], category: "Jeux", desc: "Pile ou face" }, (ctx) =>
-    ctx.reply(Math.random() < 0.5 ? "🪙 Pile" : "🪙 Face"));
+  host.command({ name: "ask", aliases: ["8ball"], category: "Fun", desc: "Ask the magic 8-ball" }, (ctx) => {
+    if (!ctx.q) return ctx.reply(`Usage: ${ctx.prefix}ask your question`);
+    const answers = ["Yes.", "No.", "Maybe.", "Without a doubt.", "I don't think so.", "Ask again later.", "Probably.", "Impossible to say."];
+    return ctx.reply(`🎱 ${answers[Math.floor(Math.random() * answers.length)]}`);
+  });
 
-  host.command({ name: "dice", aliases: ["de"], category: "Jeux", desc: "Lancer un dé à 6 faces" }, (ctx) =>
+  host.command({ name: "flip", aliases: ["coin"], category: "Fun", desc: "Heads or tails" }, (ctx) =>
+    ctx.reply(Math.random() < 0.5 ? "🪙 Heads" : "🪙 Tails"));
+
+  host.command({ name: "dice", aliases: ["roll"], category: "Fun", desc: "Roll a six-sided die" }, (ctx) =>
     ctx.reply(`🎲 ${1 + Math.floor(Math.random() * 6)}`));
 
-  const ANSWERS = ["Oui.", "Non.", "Peut-être.", "Sans aucun doute.", "Je ne pense pas.", "Demandez plus tard.", "Probablement.", "Impossible à dire."];
-  host.command({ name: "8ball", aliases: ["boule"], category: "Jeux", desc: "Posez une question" }, (ctx) => {
-    if (!ctx.q) return ctx.reply(`Usage : ${ctx.prefix}8ball votre question`);
-    return ctx.reply(`🎱 ${ANSWERS[Math.floor(Math.random() * ANSWERS.length)]}`);
+  host.command({ name: "rate", category: "Fun", desc: "Rate something out of 10" }, (ctx) => {
+    if (!ctx.q) return ctx.reply(`Usage: ${ctx.prefix}rate something`);
+    return ctx.reply(`⭐ I rate "${ctx.q}" ${1 + Math.floor(Math.random() * 10)}/10`);
+  });
+
+  host.command({ name: "choose", aliases: ["pick"], category: "Fun", desc: "Pick one: .choose a | b | c" }, (ctx) => {
+    const options = ctx.q.split("|").map((s) => s.trim()).filter(Boolean);
+    if (options.length < 2) return ctx.reply(`Usage: ${ctx.prefix}choose option A | option B`);
+    return ctx.reply(`I choose: ${options[Math.floor(Math.random() * options.length)]}`);
   });
 }
