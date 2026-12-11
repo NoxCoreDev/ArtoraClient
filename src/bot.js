@@ -12,8 +12,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  */
 export class ArtoraBot extends EventEmitter {
   #commands = new Map();
+  #middlewares = [];
   #running = false;
   #offset = 0;
+  #abortController = null;
 
   /**
    * @param {object} opts
@@ -80,17 +82,47 @@ export class ArtoraBot extends EventEmitter {
 
   // ---- Commandes et événements ----------------------------------------
 
+  /**
+   * Ajoute un middleware exécuté avant le routage des événements.
+   * Un middleware reçoit (update, next), comme dans les frameworks bot modernes.
+   */
+  use(middleware) {
+    if (typeof middleware !== "function") throw new TypeError("Le middleware doit être une fonction");
+    this.#middlewares.push(middleware);
+    return this;
+  }
+
+  /** Installe un plugin : plugin(bot), ou plugin({ bot }). */
+  plugin(plugin) {
+    if (typeof plugin !== "function") throw new TypeError("Le plugin doit être une fonction");
+    const result = plugin(this);
+    return result === undefined ? this : result;
+  }
+
   /** bot.command('aide', async (update, args) => { ... }) */
   command(name, handler) {
+    if (!name || typeof handler !== "function") throw new TypeError("Nom et handler de commande requis");
     this.#commands.set(name.toLowerCase(), handler);
     return this;
   }
 
+  onMessage(handler) { return this.on("message", handler); }
+  onCommand(name, handler) { return this.command(name, handler); }
+
+  /** Façade d’événements pratique pour les intégrations inspirées de Baileys. */
+  get ev() { return this; }
+
   // ---- Réception par interrogation longue ------------------------------
 
   /** Démarre la boucle getUpdates. Incompatible avec un webhook actif (erreur 409). */
-  async start({ limit = 50, timeout = 25 } = {}) {
+  async start({ limit = 50, timeout = 25, retryDelay = 3000, signal } = {}) {
+    if (this.#running) return;
     this.#running = true;
+    this.#abortController = new AbortController();
+    if (signal) {
+      if (signal.aborted) this.stop();
+      else signal.addEventListener("abort", () => this.stop(), { once: true });
+    }
     while (this.#running) {
       try {
         const updates = await this.call("getUpdates", { offset: this.#offset, limit, timeout });
@@ -100,12 +132,17 @@ export class ArtoraBot extends EventEmitter {
         }
       } catch (e) {
         this.emit("error", e);
-        await sleep(3000);
+        if (this.#running) await sleep(retryDelay);
       }
     }
+    this.#abortController = null;
   }
 
-  stop() { this.#running = false; }
+  stop() {
+    this.#running = false;
+    this.#abortController?.abort();
+    this.emit("connection.update", { status: "closed" });
+  }
 
   // ---- Méthodes raccourcies --------------------------------------------
 
@@ -118,14 +155,50 @@ export class ArtoraBot extends EventEmitter {
   sendPhoto(chat_id, photo_base64, extra = {}) {
     return this.call("sendPhoto", { chat_id, photo_base64, ...extra });
   }
+  sendVideo(chat_id, video_base64, extra = {}) {
+    return this.call("sendVideo", { chat_id, video_base64, ...extra });
+  }
+  sendAudio(chat_id, audio_base64, extra = {}) {
+    return this.call("sendAudio", { chat_id, audio_base64, ...extra });
+  }
+  sendVoice(chat_id, voice_base64, extra = {}) {
+    return this.call("sendVoice", { chat_id, voice_base64, ...extra });
+  }
+  sendDocument(chat_id, document_base64, extra = {}) {
+    return this.call("sendDocument", { chat_id, document_base64, ...extra });
+  }
+  sendSticker(chat_id, sticker_base64, extra = {}) {
+    return this.call("sendSticker", { chat_id, sticker_base64, ...extra });
+  }
+  sendContact(chat_id, contact, extra = {}) {
+    return this.call("sendContact", { chat_id, contact, ...extra });
+  }
+  sendLocation(chat_id, latitude, longitude, extra = {}) {
+    return this.call("sendLocation", { chat_id, latitude, longitude, ...extra });
+  }
   sendPoll(chat_id, question, options, extra = {}) {
     return this.call("sendPoll", { chat_id, question, options, ...extra });
+  }
+  sendMedia(chat_id, media, extra = {}) {
+    if (!media?.type || media.data === undefined) throw new TypeError("media.type et media.data sont requis");
+    return this.call("sendMedia", { chat_id, ...media, ...extra });
+  }
+  forwardMessage(chat_id, from_chat_id, message_id, extra = {}) {
+    return this.call("forwardMessage", { chat_id, from_chat_id, message_id, ...extra });
+  }
+  copyMessage(chat_id, from_chat_id, message_id, extra = {}) {
+    return this.call("copyMessage", { chat_id, from_chat_id, message_id, ...extra });
   }
   editMessage(message_id, text) { return this.call("editMessage", { message_id, text }); }
   deleteMessage(message_id) { return this.call("deleteMessage", { message_id }); }
   pinMessage(message_id, pinned = true) { return this.call("pinMessage", { message_id, pinned }); }
   setReaction(message_id, emoji) { return this.call("setReaction", { message_id, emoji }); }
   markRead(chat_id) { return this.call("markRead", { chat_id }); }
+  sendChatAction(chat_id, action) { return this.call("sendChatAction", { chat_id, action }); }
+  sendTyping(chat_id) { return this.sendChatAction(chat_id, "typing"); }
+  sendRecording(chat_id) { return this.sendChatAction(chat_id, "recording"); }
+  sendUploading(chat_id) { return this.sendChatAction(chat_id, "uploading"); }
+  setPresence(chat_id, presence) { return this.call("setPresence", { chat_id, presence }); }
   getMessages(chat_id, opts = {}) { return this.call("getMessages", { chat_id, ...opts }); }
   getFileUrl(path, bucket) { return this.call("getFileUrl", { path, bucket }); }
 
@@ -152,10 +225,23 @@ export class ArtoraBot extends EventEmitter {
 
   async #dispatch(update) {
     this.emit("update", update);
+    let index = -1;
+    const run = async (position) => {
+      if (position <= index) throw new Error("next() appelé plusieurs fois");
+      index = position;
+      const middleware = this.#middlewares[position];
+      if (middleware) return middleware(update, () => run(position + 1));
+      return this.#route(update);
+    };
+    await run(0);
+  }
+
+  async #route(update) {
     const type = update.type;
 
     if (type === "message") {
       this.emit("message", update);
+      this.emit("messages.upsert", { messages: [update.message ?? update], type: "notify" });
       const text = update.message?.text ?? "";
       if (text.startsWith("/")) {
         const [head, ...rest] = text.slice(1).trim().split(/\s+/);
@@ -169,5 +255,13 @@ export class ArtoraBot extends EventEmitter {
     if (["member_joined", "member_left", "chat_joined", "chat_left", "comment", "mention", "follow"].includes(type)) {
       this.emit(type, update);
     }
+
+    const aliases = {
+      member_joined: "group.participants.update",
+      member_left: "group.participants.update",
+      chat_joined: "chats.upsert",
+      chat_left: "chats.update",
+    };
+    if (aliases[type]) this.emit(aliases[type], update);
   }
 }

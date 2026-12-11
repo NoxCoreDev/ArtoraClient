@@ -44,3 +44,44 @@ test("commande /aide@bot 1 2 est routée avec ses arguments", async () => {
   await bot._dispatchForTest({ type: "message", message: { text: "/aide@monbot 1 2" }, chat: { id: "c" } });
   assert.deepEqual(got, ["1", "2"]);
 });
+
+test("middleware et plugins sont exécutés avant le routage", async () => {
+  mockFetch([]);
+  const order = [];
+  const bot = new ArtoraBot({ token: "1:a" });
+  bot.use(async (update, next) => {
+    order.push(`before:${update.type}`);
+    await next();
+    order.push("after");
+  });
+  bot.plugin((instance) => instance.command("ping", () => order.push("command")));
+  await bot._dispatchForTest({ type: "message", message: { text: "/ping" }, chat: { id: "c" } });
+  assert.deepEqual(order, ["before:message", "command", "after"]);
+  assert.equal(bot.ev, bot);
+});
+
+test("helpers média et présence appellent les méthodes ARTORA correspondantes", async () => {
+  const calls = mockFetch([
+    { status: 200, body: { ok: true, result: { id: "v1" } } },
+    { status: 200, body: { ok: true, result: true } },
+    { status: 200, body: { ok: true, result: true } },
+  ]);
+  const bot = new ArtoraBot({ token: "1:a", apiUrl: "https://x/api" });
+  await bot.sendVideo("c1", "base64", { caption: "vidéo" });
+  await bot.sendTyping("c1");
+  await bot.sendMedia("c1", { type: "sticker", data: "base64" });
+  assert.equal(new URL(calls[0].url).pathname, "/api/sendVideo");
+  assert.equal(new URL(calls[1].url).pathname, "/api/sendChatAction");
+  assert.equal(new URL(calls[2].url).pathname, "/api/sendMedia");
+  assert.equal(JSON.parse(calls[1].init.body).action, "typing");
+});
+
+test("un message émet aussi l’événement normalisé messages.upsert", async () => {
+  mockFetch([]);
+  const bot = new ArtoraBot({ token: "1:a" });
+  let event;
+  bot.ev.on("messages.upsert", (value) => { event = value; });
+  const message = { id: "m1", text: "hello" };
+  await bot._dispatchForTest({ type: "message", message, chat: { id: "c" } });
+  assert.deepEqual(event, { messages: [message], type: "notify" });
+});
