@@ -85,3 +85,23 @@ test("un message émet aussi l’événement normalisé messages.upsert", async 
   await bot._dispatchForTest({ type: "message", message, chat: { id: "c" } });
   assert.deepEqual(event, { messages: [message], type: "notify" });
 });
+
+test("surface SDK groupes, profils, interactifs, fichiers et statuts", async () => {
+  const calls = mockFetch(Array.from({ length: 10 }, () => ({ status: 200, body: { ok: true, result: true } })));
+  const bot = new ArtoraBot({ token: "1:a", apiUrl: "https://x/api" });
+  await bot.createGroup("ARTORA", ["u1"]);
+  await bot.promoteMember("c1", "u1");
+  await bot.sendButtons("c1", "Choisis", [{ id: "yes", text: "Oui" }]);
+  await bot.sendQuiz("c1", "2+2 ?", ["3", "4"], 1);
+  await bot.uploadFile({ name: "a.txt", data: "YWJj" });
+  await bot.downloadFile("f1");
+  await bot.setMyBio("Bot ARTORA");
+  await bot.updatePresence("c1", "online");
+  await bot.sendStatus({ text: "Disponible" });
+  await bot.getInviteLink("c1");
+  const methods = calls.map(({ url }) => url.split("/").pop());
+  assert.deepEqual(methods, [
+    "createGroup", "setAdmin", "sendButtons", "sendPoll", "uploadFile",
+    "downloadFile", "setMyBio", "setPresence", "sendStatus", "getInviteLink",
+  ]);
+});

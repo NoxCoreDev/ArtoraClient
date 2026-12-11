@@ -149,8 +149,9 @@ export class ArtoraBot extends EventEmitter {
   sendMessage(chat_id, text, extra = {}) {
     return this.call("sendMessage", { chat_id, text, ...extra });
   }
-  reply(update, text, extra = {}) {
-    return this.sendMessage(update.chat.id, text, { reply_to: update.message?.id, ...extra });
+  sendText(chat_id, text, extra = {}) { return this.sendMessage(chat_id, text, extra); }
+  sendPhoto(chat_id, photo_base64, extra = {}) {
+    return this.call("sendPhoto", { chat_id, photo_base64, ...extra });
   }
   sendPhoto(chat_id, photo_base64, extra = {}) {
     return this.call("sendPhoto", { chat_id, photo_base64, ...extra });
@@ -170,14 +171,33 @@ export class ArtoraBot extends EventEmitter {
   sendSticker(chat_id, sticker_base64, extra = {}) {
     return this.call("sendSticker", { chat_id, sticker_base64, ...extra });
   }
+  sendAnimation(chat_id, animation_base64, extra = {}) {
+    return this.call("sendAnimation", { chat_id, animation_base64, ...extra });
+  }
   sendContact(chat_id, contact, extra = {}) {
     return this.call("sendContact", { chat_id, contact, ...extra });
   }
   sendLocation(chat_id, latitude, longitude, extra = {}) {
     return this.call("sendLocation", { chat_id, latitude, longitude, ...extra });
   }
+  sendVenue(chat_id, venue, extra = {}) { return this.call("sendVenue", { chat_id, venue, ...extra }); }
   sendPoll(chat_id, question, options, extra = {}) {
     return this.call("sendPoll", { chat_id, question, options, ...extra });
+  }
+  sendQuiz(chat_id, question, options, correct_option, extra = {}) {
+    return this.sendPoll(chat_id, question, options, { ...extra, quiz: true, correct_option });
+  }
+  sendButtons(chat_id, text, buttons, extra = {}) {
+    return this.call("sendButtons", { chat_id, text, buttons, ...extra });
+  }
+  sendList(chat_id, text, sections, extra = {}) {
+    return this.call("sendList", { chat_id, text, sections, ...extra });
+  }
+  sendTemplate(chat_id, template, extra = {}) {
+    return this.call("sendTemplate", { chat_id, template, ...extra });
+  }
+  sendCarousel(chat_id, cards, extra = {}) {
+    return this.call("sendCarousel", { chat_id, cards, ...extra });
   }
   sendMedia(chat_id, media, extra = {}) {
     if (!media?.type || media.data === undefined) throw new TypeError("media.type et media.data sont requis");
@@ -192,8 +212,13 @@ export class ArtoraBot extends EventEmitter {
   editMessage(message_id, text) { return this.call("editMessage", { message_id, text }); }
   deleteMessage(message_id) { return this.call("deleteMessage", { message_id }); }
   pinMessage(message_id, pinned = true) { return this.call("pinMessage", { message_id, pinned }); }
+  unpinMessage(message_id) { return this.pinMessage(message_id, false); }
   setReaction(message_id, emoji) { return this.call("setReaction", { message_id, emoji }); }
+  react(message_id, emoji) { return this.setReaction(message_id, emoji); }
   markRead(chat_id) { return this.call("markRead", { chat_id }); }
+  markUnread(chat_id) { return this.call("markUnread", { chat_id }); }
+  getMessage(message_id) { return this.call("getMessage", { message_id }); }
+  getMessageHistory(chat_id, opts = {}) { return this.getMessages(chat_id, opts); }
   sendChatAction(chat_id, action) { return this.call("sendChatAction", { chat_id, action }); }
   sendTyping(chat_id) { return this.sendChatAction(chat_id, "typing"); }
   sendRecording(chat_id) { return this.sendChatAction(chat_id, "recording"); }
@@ -201,15 +226,45 @@ export class ArtoraBot extends EventEmitter {
   setPresence(chat_id, presence) { return this.call("setPresence", { chat_id, presence }); }
   getMessages(chat_id, opts = {}) { return this.call("getMessages", { chat_id, ...opts }); }
   getFileUrl(path, bucket) { return this.call("getFileUrl", { path, bucket }); }
+  getFile(file_id) { return this.call("getFile", { file_id }); }
+  downloadFile(file_id, extra = {}) { return this.call("downloadFile", { file_id, ...extra }); }
+  uploadFile(file, extra = {}) { return this.call("uploadFile", { file, ...extra }); }
+  deleteFile(file_id) { return this.call("deleteFile", { file_id }); }
 
   getChats() { return this.call("getChats"); }
   getChat(chat_id) { return this.call("getChat", { chat_id }); }
+  createGroup(title, members = [], extra = {}) { return this.call("createGroup", { title, members, ...extra }); }
+  setChatTitle(chat_id, title) { return this.call("setChatTitle", { chat_id, title }); }
+  setChatDescription(chat_id, description) { return this.call("setChatDescription", { chat_id, description }); }
+  setChatPhoto(chat_id, photo_base64) { return this.call("setChatPhoto", { chat_id, photo_base64 }); }
+  deleteChatPhoto(chat_id) { return this.call("deleteChatPhoto", { chat_id }); }
   getChatMembers(chat_id) { return this.call("getChatMembers", { chat_id }); }
+  addMembers(chat_id, user_ids) { return this.call("addMembers", { chat_id, user_ids }); }
+  removeMembers(chat_id, user_ids) { return this.call("removeMembers", { chat_id, user_ids }); }
   removeMember(chat_id, user_id) { return this.call("removeMember", { chat_id, user_id }); }
   setAdmin(chat_id, user_id, admin = true) { return this.call("setAdmin", { chat_id, user_id, admin }); }
+  promoteMember(chat_id, user_id) { return this.setAdmin(chat_id, user_id, true); }
+  demoteMember(chat_id, user_id) { return this.setAdmin(chat_id, user_id, false); }
   setWritePolicy(chat_id, policy) { return this.call("setWritePolicy", { chat_id, policy }); }
+  setChatPermissions(chat_id, permissions) { return this.call("setChatPermissions", { chat_id, permissions }); }
+  getInviteLink(chat_id) { return this.call("getInviteLink", { chat_id }); }
+  revokeInviteLink(chat_id) { return this.call("revokeInviteLink", { chat_id }); }
+  approveJoinRequest(chat_id, user_id) { return this.call("approveJoinRequest", { chat_id, user_id }); }
+  rejectJoinRequest(chat_id, user_id) { return this.call("rejectJoinRequest", { chat_id, user_id }); }
+  muteChat(chat_id, until = null) { return this.call("muteChat", { chat_id, until }); }
+  unmuteChat(chat_id) { return this.muteChat(chat_id, null); }
   joinGroup(invite_code) { return this.call("joinGroup", { invite_code }); }
   leaveChat(chat_id) { return this.call("leaveChat", { chat_id }); }
+
+  getProfile(user_id) { return this.call("getProfile", { user_id }); }
+  getProfilePhoto(user_id) { return this.call("getProfilePhoto", { user_id }); }
+  setMyName(name) { return this.call("setMyName", { name }); }
+  setMyBio(bio) { return this.call("setMyBio", { bio }); }
+  setMyPhoto(photo_base64) { return this.call("setMyPhoto", { photo_base64 }); }
+  updatePresence(chat_id, presence) { return this.setPresence(chat_id, presence); }
+  getPresence(user_id) { return this.call("getPresence", { user_id }); }
+  sendStatus(status, extra = {}) { return this.call("sendStatus", { status, ...extra }); }
+  getStatuses() { return this.call("getStatuses"); }
 
   createPost(params) { return this.call("createPost", params); }
   deletePost(post_id) { return this.call("deletePost", { post_id }); }
